@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ralph Wiggum — Task Manager Demo</title>
+  <style>
+    /* ── Reset & base ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: #0f0f1a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    /* ── Header ────────────────────────────────────────────────────────── */
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    header h1 {
+      font-size: 2rem;
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    header p {
+      color: #94a3b8;
+      margin-top: 0.4rem;
+      font-size: 0.9rem;
+    }
+
+    /* ── Card ──────────────────────────────────────────────────────────── */
+    .card {
+      background: #1e1e2e;
+      border: 1px solid #2d2d3f;
+      border-radius: 12px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    /* ── Add-task form ─────────────────────────────────────────────────── */
+    .add-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .add-form input {
+      flex: 1;
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 0.6rem 0.9rem;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .add-form input:focus { border-color: #7c3aed; }
+    .add-form button {
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.1rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+    .add-form button:hover { opacity: 0.85; }
+
+    /* ── Stats bar ─────────────────────────────────────────────────────── */
+    .stats {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-bottom: 1rem;
+    }
+
+    /* ── Task list ─────────────────────────────────────────────────────── */
+    #task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 8px;
+      padding: 0.65rem 0.9rem;
+      transition: border-color 0.2s;
+    }
+    .task-item:hover { border-color: #374151; }
+    .task-item.done { opacity: 0.55; }
+
+    .task-item input[type="checkbox"] {
+      width: 1.1rem;
+      height: 1.1rem;
+      accent-color: #7c3aed;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-title {
+      flex: 1;
+      font-size: 0.95rem;
+    }
+    .task-item.done .task-title {
+      text-decoration: line-through;
+      color: #4b5563;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #374151;
+      font-size: 1.1rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 0.25rem;
+      transition: color 0.2s;
+    }
+    .delete-btn:hover { color: #ef4444; }
+
+    /* ── Empty state ───────────────────────────────────────────────────── */
+    .empty {
+      text-align: center;
+      color: #374151;
+      padding: 2rem 0;
+      font-size: 0.9rem;
+    }
+
+    /* ── Spinner ───────────────────────────────────────────────────────── */
+    .spinner {
+      text-align: center;
+      color: #4b5563;
+      padding: 2rem 0;
+      font-size: 0.85rem;
+    }
+    .spinner::before {
+      content: "";
+      display: inline-block;
+      width: 1.2rem; height: 1.2rem;
+      border: 2px solid #374151;
+      border-top-color: #7c3aed;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 0.5rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error banner ──────────────────────────────────────────────────── */
+    .error-banner {
+      background: #450a0a;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: #fca5a5;
+      font-size: 0.85rem;
+      margin-top: 1rem;
+      display: none;
+    }
+    .error-banner.visible { display: block; }
+
+    /* ── Footer ────────────────────────────────────────────────────────── */
+    footer {
+      margin-top: 2rem;
+      color: #1e293b;
+      font-size: 0.75rem;
+      text-align: center;
+    }
+    footer a { color: #4338ca; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🎲 Ralph Wiggum</h1>
+    <p>Fullstack Task Manager — built by the iterative AI loop</p>
+  </header>
+
+  <main class="card">
+    <form class="add-form" id="add-form">
+      <input
+        type="text"
+        id="task-input"
+        placeholder="What needs to be done?"
+        autocomplete="off"
+      />
+      <button type="submit">Add Task</button>
+    </form>
+
+    <div class="stats" id="stats"></div>
+
+    <ul id="task-list">
+      <li class="spinner">Loading tasks…</li>
+    </ul>
+
+    <div class="error-banner" id="error-banner"></div>
+  </main>
+
+  <footer>
+    Built with <a href="https://github.com/SANDHOSH02/Ralph_wiggum">Ralph Wiggum</a>
+    · API at <code>http://localhost:3001</code>
+  </footer>
+
+  <script>
+    const API = "http://localhost:3001";
+    const list  = document.getElementById("task-list");
+    const stats = document.getElementById("stats");
+    const form  = document.getElementById("add-form");
+    const input = document.getElementById("task-input");
+    const errBanner = document.getElementById("error-banner");
+
+    // ── helpers ──────────────────────────────────────────────────────────────
+    function showError(msg) {
+      errBanner.textContent = msg;
+      errBanner.classList.add("visible");
+    }
+    function clearError() {
+      errBanner.classList.remove("visible");
+    }
+
+    function updateStats(tasks) {
+      const done  = tasks.filter(t => t.completed).length;
+      const total = tasks.length;
+      stats.textContent = total === 0
+        ? "No tasks yet — add one above!"
+        : `${done} / ${total} completed`;
+    }
+
+    // ── render ───────────────────────────────────────────────────────────────
+    function renderTasks(tasks) {
+      list.innerHTML = "";
+      if (tasks.length === 0) {
+        list.innerHTML = '<li class="empty">All done! Add a new task above.</li>';
+        updateStats(tasks);
+        return;
+      }
+      tasks.forEach(task => {
+        const li = document.createElement("li");
+        li.className = "task-item" + (task.completed ? " done" : "");
+        li.dataset.id = task.id;
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = task.completed;
+        cb.addEventListener("change", () => toggleTask(task.id));
+
+        const span = document.createElement("span");
+        span.className = "task-title";
+        span.textContent = task.title;
+
+        const del = document.createElement("button");
+        del.className = "delete-btn";
+        del.title = "Delete task";
+        del.textContent = "✕";
+        del.addEventListener("click", () => deleteTask(task.id));
+
+        li.append(cb, span, del);
+        list.appendChild(li);
+      });
+      updateStats(tasks);
+    }
+
+    // ── API calls ─────────────────────────────────────────────────────────────
+    async function fetchTasks() {
+      clearError();
+      try {
+        const res = await fetch(`${API}/tasks`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const tasks = await res.json();
+        renderTasks(tasks);
+      } catch (e) {
+        list.innerHTML = "";
+        showError(
+          `Could not reach the API at ${API}. ` +
+          "Make sure the backend is running: cd app/backend && node server.js"
+        );
+      }
+    }
+
+    async function addTask(title) {
+      clearError();
+      try {
+        const res = await fetch(`${API}/tasks`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await fetchTasks();
+      } catch (e) {
+        showError("Failed to add task: " + e.message);
+      }
+    }
+
+    async function toggleTask(id) {
+      clearError();
+      try {
+        const res = await fetch(`${API}/tasks/${id}`, { method: "PUT" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await fetchTasks();
+      } catch (e) {
+        showError("Failed to update task: " + e.message);
+      }
+    }
+
+    async function deleteTask(id) {
+      clearError();
+      try {
+        const res = await fetch(`${API}/tasks/${id}`, { method: "DELETE" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await fetchTasks();
+      } catch (e) {
+        showError("Failed to delete task: " + e.message);
+      }
+    }
+
+    // ── event listeners ───────────────────────────────────────────────────────
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = input.value.trim();
+      if (!title) return;
+      input.value = "";
+      await addTask(title);
+    });
+
+    // ── boot ──────────────────────────────────────────────────────────────────
+    fetchTasks();
+  </script>
+</body>
+</html>
